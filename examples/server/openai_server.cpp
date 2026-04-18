@@ -21,6 +21,7 @@
 #include "runtime/llmInferenceRuntime.h"
 #include "runtime/llmRuntimeUtils.h"
 #include "tokenizer/tokenizer.h"
+#include "profiling/timer.h"
 #include <cuda_runtime.h>
 #include <chrono>
 #include <filesystem>
@@ -234,6 +235,9 @@ int main(int argc, char* argv[])
 
     // Get model ID for responses
     std::string modelId = getModelId(args.engineDir);
+
+    // Enable profiling for timing statistics
+    setProfilingEnabled(true);
 
     LOG_INFO("Server initialized successfully");
     LOG_INFO("Model ID: %s", modelId.c_str());

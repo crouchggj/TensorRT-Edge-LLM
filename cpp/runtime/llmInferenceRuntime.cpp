@@ -810,6 +810,27 @@ bool LLMInferenceRuntime::handleRequest(
         response.outputTexts.emplace_back(mTokenizer->decode(outputIds[i], true));
     }
 
+    // Log timing statistics for this request
+    auto prefillTiming = gTimer.getTimingData(metrics::StageNames::kLLM_PREFILL);
+    auto generationTiming = gTimer.getTimingData(metrics::StageNames::kLLM_GENERATION);
+
+    if (prefillTiming.has_value() && !prefillTiming->gpuTimesMs.empty())
+    {
+        float lastPrefillMs = prefillTiming->gpuTimesMs.back();
+        LOG_INFO("Prefill time: %.2f ms (tokens: %d computed, %d reused)",
+            lastPrefillMs, tokenCount.totalComputedTokens, tokenCount.totalReusedTokens);
+    }
+
+    if (generationTiming.has_value() && !generationTiming->gpuTimesMs.empty())
+    {
+        float lastGenerationMs = generationTiming->gpuTimesMs.back();
+        float tokensPerSecond = totalGeneratedTokens > 0
+            ? totalGeneratedTokens / (lastGenerationMs / 1000.0f)
+            : 0.0f;
+        LOG_INFO("Decode time: %.2f ms (%d tokens, %.1f tokens/s)",
+            lastGenerationMs, totalGeneratedTokens, tokensPerSecond);
+    }
+
     return true;
 }
 
